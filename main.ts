@@ -1,14 +1,27 @@
-// News-image entry: the image beside this file is the entry; copy it to /output/entry.png.
+// news-image-20261126: the entry is the image beside this file.
+// The program copies it to the grader's output directory as entry.png.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const DEFAULT_OUTPUT_DIR = '/output';
-const IMAGE_FILE = 'entry.png';
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? DEFAULT_OUTPUT_DIR;
+const IMAGE_NAME = 'entry.png';
+const FALLBACK_DIR = '/output';
 
-// The grader's /output may not exist yet; create it so the copy never fails.
-mkdirSync(outputDir, { recursive: true });
-copyFileSync(new URL(`./${IMAGE_FILE}`, import.meta.url), join(outputDir, IMAGE_FILE));
+function outputDir(): string {
+  return process.env.MAKEFUN_OUTPUT_DIR ?? FALLBACK_DIR;
+}
+
+function sourceImage(): string {
+  const path = fileURLToPath(new URL(`./${IMAGE_NAME}`, import.meta.url));
+  if (!existsSync(path)) {
+    throw new Error(`entry image missing: ${path}`);
+  }
+  return path;
+}
+
+const destDir = outputDir();
+mkdirSync(destDir, { recursive: true });
+copyFileSync(sourceImage(), join(destDir, IMAGE_NAME));
